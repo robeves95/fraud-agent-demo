@@ -1,0 +1,28 @@
+[project]
+name = "fraud-agent-demo"
+version = "0.1.0"
+description = "Google ADK Fraud Detection Voice Agent with Gemini Live API"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "google-adk>=0.5.0",
+    "google-genai>=1.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "websockets>=14.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fraud_agent"]
+

@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureBank Fraud Support</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #ffffff;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .logo span {
+            color: #ffffff;
+        }
+
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 1.1rem;
+        }
+
+        .call-interface {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background: #666;
+            transition: background 0.3s;
+        }
+
+        .status-dot.connected {
+            background: #00ff88;
+            box-shadow: 0 0 10px #00ff88;
+        }
+
+        .status-dot.active {
+            background: #00d4ff;
+            box-shadow: 0 0 10px #00d4ff;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-dot.error {
+            background: #ff4444;
+            box-shadow: 0 0 10px #ff4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-size: 1rem;
+            color: #a0a0a0;
+        }
+
+        .call-timer {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #00ff88;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+
+        .call-timer.active {
+            display: flex;
+        }
+
+        .call-timer .timer-icon {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Customer Profile Panel */
+        .customer-profile {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .customer-profile h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .customer-profile h3::before {
+            content: '👤';
+        }
+
+        .profile-placeholder {
+            text-align: center;
+            color: #666;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+
+        .profile-content {
+            display: none;
+        }
+
+        .profile-content.active {
+            display: block;
+        }
+
+        .profile-item {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .profile-item:last-child {
+            border-bottom: none;
+        }
+
+        .profile-item .label {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .profile-item .value {
+            font-size: 0.95rem;
+            color: #fff;
+        }
+
+        .profile-item .value.highlight {
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .profile-item .value.warning {
+            color: #ffa500;
+        }
+
+        .profile-item .value.danger {
+            color: #ff4444;
+        }
+
+        .profile-item .value.success {
+            color: #00ff88;
+        }
+
+        .card-status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .card-status-badge.blocked {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        .card-status-badge.active {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        .transaction-summary {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 165, 0, 0.1);
+            border: 1px solid rgba(255, 165, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        .transaction-summary h4 {
+            color: #ffa500;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .transaction-summary h4::before {
+            content: '⚠️';
+        }
+
+        .transaction-amount {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #ffa500;
+            margin-bottom: 5px;
+        }
+
+        .transaction-merchant {
+            color: #fff;
+            margin-bottom: 3px;
+        }
+
+        .transaction-detail {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .visualizer-container {
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .visualizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 100px;
+        }
+
+        .visualizer-bar {
+            width: 6px;
+            background: linear-gradient(180deg, #00d4ff 0%, #0066ff 100%);
+            border-radius: 3px;
+            transition: height 0.1s ease;
+            height: 10px;
+        }
+
+        .agent-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff 0%, #0066ff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 3rem;
+            box-shadow: 0 10px 40px rgba(0, 212, 255, 0.3);
+        }
+
+        .agent-avatar.speaking {
+            animation: speaking-pulse 0.5s infinite alternate;
+        }
+
+        @keyframes speaking-pulse {
+            from {
+                box-shadow: 0 10px 40px rgba(0, 212, 255, 0.3);
+                transform: scale(1);
+            }
+            to {
+                box-shadow: 0 10px 60px rgba(0, 212, 255, 0.5);
+                transform: scale(1.05);
+            }
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff 0%, #0066ff 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 68, 68, 0.4);
+        }
+
+        .btn-mute {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-mute:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-mute.muted {
+            background: rgba(255, 68, 68, 0.2);
+            border-color: #ff4444;
+        }
+
+        .transcript {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .transcript h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .transcript-content {
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .transcript-entry {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .transcript-entry:last-child {
+            border-bottom: none;
+        }
+
+        .transcript-entry.agent {
+            color: #00d4ff;
+        }
+
+        .transcript-entry.user {
+            color: #00ff88;
+        }
+
+        .transcript-entry .label {
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .info-panel {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .info-panel h4 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .info-panel p {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        /* Agent Activity Panel */
+        .agent-activity {
+            background: rgba(138, 43, 226, 0.1);
+            border: 1px solid rgba(138, 43, 226, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .agent-activity h3 {
+            color: #a855f7;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .agent-activity h3::before {
+            content: '🧠';
+        }
+
+        .activity-entry {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-family: 'Monaco', 'Menlo', monospace;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .activity-entry.tool-call {
+            background: rgba(255, 165, 0, 0.2);
+            border-left: 3px solid #ffa500;
+            color: #ffd700;
+        }
+
+        .activity-entry.function-call {
+            background: rgba(0, 255, 136, 0.2);
+            border-left: 3px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .activity-entry.setup {
+            background: rgba(0, 212, 255, 0.2);
+            border-left: 3px solid #00d4ff;
+            color: #00d4ff;
+        }
+
+        .activity-entry.turn-complete {
+            background: rgba(138, 43, 226, 0.2);
+            border-left: 3px solid #a855f7;
+            color: #a855f7;
+        }
+
+        .activity-entry.error {
+            background: rgba(255, 68, 68, 0.2);
+            border-left: 3px solid #ff4444;
+            color: #ff4444;
+        }
+
+        .activity-entry.info {
+            background: rgba(100, 100, 100, 0.2);
+            border-left: 3px solid #888;
+            color: #aaa;
+        }
+
+        .activity-entry .timestamp {
+            color: #666;
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+
+        .activity-entry .args {
+            display: block;
+            margin-top: 4px;
+            padding-left: 12px;
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .customer-profile {
+                grid-column: 1 / -1;
+                grid-row: 1;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .agent-activity {
+                max-height: 300px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+
+            .call-interface {
+                padding: 25px;
+            }
+
+            .logo {
+                font-size: 1.8rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">Secure<span>Bank</span></div>
+            <p class="subtitle">Fraud Support Voice Assistant</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- Left Column: Customer Profile -->
+            <div class="left-column">
+                <div class="customer-profile">
+                    <h3>Customer Profile</h3>
+                    <div class="profile-placeholder" id="profilePlaceholder">
+                        Customer details will appear here once call begins...
+                    </div>
+                    <div class="profile-content" id="profileContent">
+                        <div class="profile-item">
+                            <div class="label">Customer ID</div>
+                            <div class="value" id="profileCustomerId">--</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="label">Name</div>
+                            <div class="value highlight" id="profileName">--</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="label">Phone</div>
+                            <div class="value" id="profilePhone">--</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="label">Postcode</div>
+                            <div class="value" id="profilePostcode">--</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="label">Card (Last 4)</div>
+                            <div class="value" id="profileCard">•••• --</div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="label">Card Status</div>
+                            <div class="value" id="profileCardStatus">
+                                <span class="card-status-badge">--</span>
+                            </div>
+                        </div>
+                        <div class="profile-item">
+                            <div class="label">Identity Verified</div>
+                            <div class="value" id="profileVerified">
+                                <span style="color: #888;">Pending</span>
+                            </div>
+                        </div>
+                        <div class="transaction-summary" id="transactionSummary" style="display: none;">
+                            <h4>Flagged Transaction</h4>
+                            <div class="transaction-amount" id="txnAmount">--</div>
+                            <div class="transaction-merchant" id="txnMerchant">--</div>
+                            <div class="transaction-detail" id="txnDetail">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Column: Call Interface -->
+            <div class="middle-column">
+                <div class="call-interface">
+                    <div class="status-indicator">
+                        <div class="status-dot" id="statusDot"></div>
+                        <span class="status-text" id="statusText">Ready to connect</span>
+                    </div>
+
+                    <div class="call-timer" id="callTimer">
+                        <span class="timer-icon">⏱️</span>
+                        <span id="timerDisplay">00:00</span>
+                    </div>
+
+                    <div class="visualizer-container">
+                        <div class="agent-avatar" id="agentAvatar">🎧</div>
+                    </div>
+
+                    <div class="visualizer" id="visualizer">
+                        <!-- Visualizer bars will be generated by JS -->
+                    </div>
+
+                    <div class="controls">
+                        <button class="btn btn-primary" id="startBtn" onclick="startCall()">
+                            <span>📞</span> Start Call
+                        </button>
+                        <button class="btn btn-mute" id="muteBtn" onclick="toggleMute()" style="display: none;">
+                            <span id="muteIcon">🎤</span> <span id="muteText">Mute</span>
+                        </button>
+                        <button class="btn btn-danger" id="endBtn" onclick="endCall()" style="display: none;">
+                            <span>📵</span> End Call
+                        </button>
+                    </div>
+
+                    <div class="transcript" id="transcriptPanel" style="display: none;">
+                        <h3>Call Transcript</h3>
+                        <div class="transcript-content" id="transcriptContent"></div>
+                    </div>
+                </div>
+
+                <div class="info-panel">
+                    <h4>ℹ️ About This Demo</h4>
+                    <p>
+                        This is a demonstration of an AI-powered fraud support agent using Google's Gemini Live API.
+                        Click "Start Call" to begin a voice conversation with Alex, our fraud support specialist.
+                        The agent will help verify your identity, review suspicious transactions, and take appropriate action.
+                    </p>
+                    <p style="margin-top: 10px;">
+                        <strong>Demo Customer:</strong> James Mitchell | DOB: 22/07/1982 | Postcode: SW1A 1AA | Pet: Max
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Column: Agent Activity -->
+            <div class="right-column">
+                <div class="agent-activity" id="activityPanel">
+                    <h3>Agent Activity</h3>
+                    <div class="activity-content" id="activityContent">
+                        <div class="activity-entry info">
+                            <span class="timestamp">--:--:--</span>Waiting for call to start...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Powered by Google ADK & Gemini Live API</p>
+        </footer>
+    </div>
+
+    <script>
+        // Global state
+        let websocket = null;
+        let audioContext = null;
+        let mediaStream = null;
+        let audioWorklet = null;
+        let isConnected = false;
+        let isMuted = false;
+        let audioQueue = [];
+        let isPlaying = false;
+        let currentAudioSource = null;  // Track current playing audio source for interruption
+        let callTimerInterval = null;
+        let callStartTime = null;
+
+        // UI Elements
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const startBtn = document.getElementById('startBtn');
+        const endBtn = document.getElementById('endBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const agentAvatar = document.getElementById('agentAvatar');
+        const transcriptPanel = document.getElementById('transcriptPanel');
+        const transcriptContent = document.getElementById('transcriptContent');
+        const visualizer = document.getElementById('visualizer');
+        const activityPanel = document.getElementById('activityPanel');
+        const activityContent = document.getElementById('activityContent');
+        const callTimer = document.getElementById('callTimer');
+        const timerDisplay = document.getElementById('timerDisplay');
+
+        // Customer profile elements
+        const profilePlaceholder = document.getElementById('profilePlaceholder');
+        const profileContent = document.getElementById('profileContent');
+        const profileCustomerId = document.getElementById('profileCustomerId');
+        const profileName = document.getElementById('profileName');
+        const profilePhone = document.getElementById('profilePhone');
+        const profilePostcode = document.getElementById('profilePostcode');
+        const profileCard = document.getElementById('profileCard');
+        const profileCardStatus = document.getElementById('profileCardStatus');
+        const profileVerified = document.getElementById('profileVerified');
+        const transactionSummary = document.getElementById('transactionSummary');
+        const txnAmount = document.getElementById('txnAmount');
+        const txnMerchant = document.getElementById('txnMerchant');
+        const txnDetail = document.getElementById('txnDetail');
+
+        // Add activity entry
+        function addActivity(type, message, args = null) {
+            const entry = document.createElement('div');
+            entry.className = `activity-entry ${type}`;
+
+            const timestamp = new Date().toLocaleTimeString();
+            let html = `<span class="timestamp">${timestamp}</span>${message}`;
+
+            if (args && Object.keys(args).length > 0) {
+                const argsStr = JSON.stringify(args, null, 2);
+                // Truncate long args for display
+                const truncated = argsStr.length > 200 ? argsStr.substring(0, 200) + '...' : argsStr;
+                html += `<span class="args">${truncated}</span>`;
+            }
+
+            entry.innerHTML = html;
+            activityContent.appendChild(entry);
+            activityContent.scrollTop = activityContent.scrollHeight;
+        }
+
+        // Call timer functions
+        function startCallTimer() {
+            callStartTime = Date.now();
+            callTimer.classList.add('active');
+            updateTimerDisplay();
+            callTimerInterval = setInterval(updateTimerDisplay, 1000);
+        }
+
+        function stopCallTimer() {
+            if (callTimerInterval) {
+                clearInterval(callTimerInterval);
+                callTimerInterval = null;
+            }
+            callTimer.classList.remove('active');
+        }
+
+        function updateTimerDisplay() {
+            if (!callStartTime) return;
+            const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${minutes}:${seconds}`;
+        }
+
+        // Customer profile functions
+        function updateCustomerProfile(customer) {
+            profilePlaceholder.style.display = 'none';
+            profileContent.classList.add('active');
+
+            profileCustomerId.textContent = customer.customer_id || '--';
+            profileName.textContent = customer.name || '--';
+            profilePhone.textContent = customer.phone || '--';
+            profilePostcode.textContent = customer.postcode || '--';
+            profileCard.textContent = customer.card_last_four ? `•••• ${customer.card_last_four}` : '•••• --';
+
+            // Update card status badge
+            const status = customer.card_status || 'unknown';
+            const statusClass = status === 'blocked' ? 'blocked' : status === 'active' ? 'active' : '';
+            profileCardStatus.innerHTML = `<span class="card-status-badge ${statusClass}">${status}</span>`;
+        }
+
+        function updateVerificationStatus(verified) {
+            if (verified) {
+                profileVerified.innerHTML = '<span style="color: #00ff88;">✓ Verified</span>';
+            } else {
+                profileVerified.innerHTML = '<span style="color: #ff4444;">✗ Failed</span>';
+            }
+        }
+
+        function updateFlaggedTransaction(transaction) {
+            transactionSummary.style.display = 'block';
+            txnAmount.textContent = `£${transaction.amount?.toFixed(2) || '0.00'}`;
+            txnMerchant.textContent = transaction.merchant || '--';
+            txnDetail.textContent = `${transaction.timestamp ? new Date(transaction.timestamp).toLocaleString() : '--'} • ${transaction.location || '--'}`;
+        }
+
+        function updateCardStatus(newStatus) {
+            const statusClass = newStatus === 'blocked' ? 'blocked' : newStatus === 'active' ? 'active' : '';
+            profileCardStatus.innerHTML = `<span class="card-status-badge ${statusClass}">${newStatus}</span>`;
+        }
+
+        function resetCustomerProfile() {
+            profilePlaceholder.style.display = 'block';
+            profileContent.classList.remove('active');
+            transactionSummary.style.display = 'none';
+            profileVerified.innerHTML = '<span style="color: #888;">Pending</span>';
+        }
+
+        // Create visualizer bars
+        function createVisualizerBars() {
+            visualizer.innerHTML = '';
+            for (let i = 0; i < 30; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'visualizer-bar';
+                bar.style.height = '10px';
+                visualizer.appendChild(bar);
+            }
+        }
+
+        // Update visualizer
+        function updateVisualizer(level) {
+            const bars = visualizer.querySelectorAll('.visualizer-bar');
+            bars.forEach((bar, i) => {
+                const height = Math.max(10, Math.min(100, level * Math.random() * 100));
+                bar.style.height = `${height}px`;
+            });
+        }
+
+        // Reset visualizer
+        function resetVisualizer() {
+            const bars = visualizer.querySelectorAll('.visualizer-bar');
+            bars.forEach(bar => bar.style.height = '10px');
+        }
+
+        // Update status
+        function setStatus(status, text) {
+            statusDot.className = 'status-dot ' + status;
+            statusText.textContent = text;
+        }
+
+        // Add transcript entry
+        function addTranscript(role, text) {
+            transcriptPanel.style.display = 'block';
+            const entry = document.createElement('div');
+            entry.className = `transcript-entry ${role}`;
+            entry.innerHTML = `<span class="label">${role === 'agent' ? '🤖 Agent:' : '👤 You:'}</span>${text}`;
+            transcriptContent.appendChild(entry);
+            transcriptContent.scrollTop = transcriptContent.scrollHeight;
+        }
+
+        // Initialize audio context
+        async function initAudio() {
+            // Check if we're in a secure context (HTTPS or localhost)
+            if (!window.isSecureContext) {
+                setStatus('error', 'Microphone requires HTTPS or localhost');
+                alert('This page must be served over HTTPS or localhost to access the microphone.');
+                return false;
+            }
+
+            // Check if getUserMedia is available
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setStatus('error', 'Microphone not supported');
+                alert('Your browser does not support microphone access.');
+                return false;
+            }
+
+            // Check current permission status if available
+            if (navigator.permissions && navigator.permissions.query) {
+                try {
+                    const permissionStatus = await navigator.permissions.query({ name: 'microphone' });
+                    console.log('Microphone permission status:', permissionStatus.state);
+
+                    if (permissionStatus.state === 'denied') {
+                        setStatus('error', 'Microphone access blocked');
+                        alert('Microphone access has been blocked. Please click the lock/info icon in your browser\'s address bar and allow microphone access, then refresh the page.');
+                        return false;
+                    }
+                } catch (e) {
+                    console.log('Permission query not supported:', e);
+                }
+            }
+
+            setStatus('', 'Requesting microphone access...');
+
+            // Get microphone access
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        sampleRate: 16000,
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+
+                console.log('Microphone access granted');
+
+                // Create audio context after getting permission
+                audioContext = new AudioContext({ sampleRate: 24000 });
+
+                // Resume audio context if suspended (required by some browsers)
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+
+                // Create audio processing pipeline
+                const source = audioContext.createMediaStreamSource(mediaStream);
+
+                // Create script processor for capturing audio
+                const processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                processor.onaudioprocess = (e) => {
+                    if (!isConnected || isMuted) return;
+
+                    const inputData = e.inputBuffer.getChannelData(0);
+
+                    // Calculate audio level for visualizer
+                    let sum = 0;
+                    for (let i = 0; i < inputData.length; i++) {
+                        sum += Math.abs(inputData[i]);
+                    }
+                    const level = sum / inputData.length;
+                    if (level > 0.01) {
+                        updateVisualizer(level * 10);
+                    }
+
+                    // Resample from AudioContext sampleRate to 16000Hz
+                    const resampledData = resampleAudio(inputData, audioContext.sampleRate, 16000);
+
+                    // Convert to 16-bit PCM
+                    const pcmData = float32ToInt16(resampledData);
+
+                    // Send to websocket
+                    if (websocket && websocket.readyState === WebSocket.OPEN) {
+                        websocket.send(pcmData.buffer);
+                    }
+                };
+
+                source.connect(processor);
+                processor.connect(audioContext.destination);
+
+                return true;
+            } catch (err) {
+                console.error('Microphone access error:', err);
+
+                let errorMessage = 'Microphone access denied';
+                let alertMessage = 'Microphone access was denied.';
+
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    errorMessage = 'Microphone access denied';
+                    alertMessage = 'Microphone access was denied.\n\nTo fix this:\n1. Click the lock/camera icon in your browser\'s address bar\n2. Find "Microphone" and change it to "Allow"\n3. Refresh the page and try again';
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    errorMessage = 'No microphone found';
+                    alertMessage = 'No microphone was found. Please connect a microphone and try again.';
+                } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                    errorMessage = 'Microphone in use';
+                    alertMessage = 'Your microphone is being used by another application. Please close other apps using the microphone and try again.';
+                } else if (err.name === 'OverconstrainedError') {
+                    errorMessage = 'Microphone constraints error';
+                    alertMessage = 'Could not find a microphone matching the requirements.';
+                } else if (err.name === 'SecurityError') {
+                    errorMessage = 'Security error';
+                    alertMessage = 'Microphone access is blocked due to security settings. Please ensure you\'re using HTTPS.';
+                }
+
+                setStatus('error', errorMessage);
+                alert(alertMessage);
+                return false;
+            }
+        }
+
+        // Resample audio
+        function resampleAudio(inputData, inputSampleRate, outputSampleRate) {
+            const ratio = inputSampleRate / outputSampleRate;
+            const outputLength = Math.round(inputData.length / ratio);
+            const output = new Float32Array(outputLength);
+
+            for (let i = 0; i < outputLength; i++) {
+                const inputIndex = i * ratio;
+                const index = Math.floor(inputIndex);
+                const fraction = inputIndex - index;
+
+                if (index + 1 < inputData.length) {
+                    output[i] = inputData[index] * (1 - fraction) + inputData[index + 1] * fraction;
+                } else {
+                    output[i] = inputData[index];
+                }
+            }
+
+            return output;
+        }
+
+        // Convert Float32Array to Int16Array
+        function float32ToInt16(float32Array) {
+            const int16Array = new Int16Array(float32Array.length);
+            for (let i = 0; i < float32Array.length; i++) {
+                const s = Math.max(-1, Math.min(1, float32Array[i]));
+                int16Array[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            return int16Array;
+        }
+
+        // Convert Int16Array to Float32Array
+        function int16ToFloat32(int16Array) {
+            const float32Array = new Float32Array(int16Array.length);
+            for (let i = 0; i < int16Array.length; i++) {
+                float32Array[i] = int16Array[i] / (int16Array[i] < 0 ? 0x8000 : 0x7FFF);
+            }
+            return float32Array;
+        }
+
+        // Queue audio and play sequentially to prevent overlapping playback
+        function queueAudio(audioData) {
+            audioQueue.push(audioData);
+            if (!isPlaying) {
+                playNextInQueue();
+            }
+        }
+
+        // Stop currently playing audio (for interruption handling)
+        function stopCurrentAudio() {
+            if (currentAudioSource) {
+                try {
+                    currentAudioSource.stop();
+                } catch (e) {
+                    // Ignore errors if already stopped
+                }
+                currentAudioSource = null;
+            }
+        }
+
+        // Play next audio chunk from queue
+        async function playNextInQueue() {
+            if (audioQueue.length === 0) {
+                isPlaying = false;
+                currentAudioSource = null;
+                agentAvatar.classList.remove('speaking');
+                resetVisualizer();
+                return;
+            }
+
+            isPlaying = true;
+            agentAvatar.classList.add('speaking');
+
+            const audioData = audioQueue.shift();
+
+            if (!audioContext) {
+                playNextInQueue();
+                return;
+            }
+
+            try {
+                // Convert bytes to Int16Array
+                const int16Data = new Int16Array(audioData);
+
+                // Convert to Float32
+                const float32Data = int16ToFloat32(int16Data);
+
+                // Create audio buffer
+                const audioBuffer = audioContext.createBuffer(1, float32Data.length, 24000);
+                audioBuffer.getChannelData(0).set(float32Data);
+
+                // Play the buffer
+                const source = audioContext.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioContext.destination);
+
+                // Track current source for interruption
+                currentAudioSource = source;
+
+                // When this chunk finishes, play the next one
+                source.onended = () => {
+                    if (currentAudioSource === source) {
+                        currentAudioSource = null;
+                    }
+                    playNextInQueue();
+                };
+
+                source.start();
+            } catch (e) {
+                console.error('Audio playback error:', e);
+                currentAudioSource = null;
+                // Continue with next chunk even if this one fails
+                playNextInQueue();
+            }
+        }
+
+        // Play audio from Gemini (queued)
+        async function playAudio(audioData) {
+            queueAudio(audioData);
+        }
+
+        // Start call
+        async function startCall() {
+            startBtn.disabled = true;
+            setStatus('', 'Connecting...');
+
+            // Clear previous session data
+            clearActivity();
+            transcriptContent.innerHTML = '';
+            transcriptPanel.style.display = 'none';
+
+            // Initialize audio
+            const audioReady = await initAudio();
+            if (!audioReady) {
+                startBtn.disabled = false;
+                return;
+            }
+
+            // Connect WebSocket
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/audio`;
+
+            websocket = new WebSocket(wsUrl);
+            websocket.binaryType = 'arraybuffer';
+
+            websocket.onopen = () => {
+                console.log('WebSocket connected');
+            };
+
+            websocket.onmessage = async (event) => {
+                if (event.data instanceof ArrayBuffer) {
+                    // Binary audio data
+                    await playAudio(event.data);
+                } else {
+                    // JSON message
+                    try {
+                        const message = JSON.parse(event.data);
+                        handleMessage(message);
+                    } catch (err) {
+                        console.error('Error parsing message:', err);
+                    }
+                }
+            };
+
+            websocket.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                setStatus('error', 'Connection error');
+            };
+
+            websocket.onclose = () => {
+                console.log('WebSocket closed');
+                isConnected = false;
+                // Clear audio queue on disconnect
+                audioQueue = [];
+                isPlaying = false;
+                setStatus('', 'Disconnected');
+                resetUI();
+            };
+        }
+
+        // Handle messages from server
+        function handleMessage(message) {
+            console.log('Received message:', message.type, message);
+
+            switch (message.type) {
+                case 'connected':
+                    isConnected = true;
+                    setStatus('connected', 'Connected to agent');
+                    startBtn.style.display = 'none';
+                    endBtn.style.display = 'inline-flex';
+                    muteBtn.style.display = 'inline-flex';
+                    startCallTimer();
+                    addActivity('setup', '🔗 Connected to Gemini Live API');
+
+                    // Show demo customer profile immediately
+                    updateCustomerProfile({
+                        customer_id: 'CUST001',
+                        name: 'James Mitchell',
+                        phone: '07700900123',
+                        postcode: 'SW1A 1AA',
+                        card_last_four: '4829',
+                        card_status: 'blocked'
+                    });
+                    break;
+
+                case 'setup_complete':
+                    addActivity('setup', '✅ Session setup complete');
+                    break;
+
+                case 'text':
+                    addTranscript('agent', message.content);
+                    addActivity('info', `💬 Agent text: "${message.content.substring(0, 50)}..."`);
+                    break;
+
+                case 'turn_complete':
+                    agentAvatar.classList.remove('speaking');
+                    resetVisualizer();
+                    addActivity('turn-complete', '🔄 Turn complete - listening for user');
+                    break;
+
+                case 'interrupted':
+                    // User interrupted the agent - stop all audio playback immediately
+                    console.log('Agent was interrupted');
+                    audioQueue = [];  // Clear pending audio
+                    isPlaying = false;
+                    stopCurrentAudio();  // Stop any currently playing audio
+                    agentAvatar.classList.remove('speaking');
+                    resetVisualizer();
+                    addActivity('info', '🛑 Agent interrupted - listening to user');
+                    break;
+
+                case 'tool_call':
+                    console.log('Tool call:', message.name, message.args);
+                    addActivity('tool-call', `🔧 Calling: ${message.name}()`, message.args);
+
+                    // Show transaction details immediately when the transaction lookup is called
+                    if (message.name === 'get_flagged_transaction') {
+                        // Display the demo transaction for CUST001 proactively
+                        const demoTransaction = {
+                            amount: 847.99,
+                            merchant: 'TechWorld Electronics',
+                            timestamp: '2024-12-28T14:32:00Z',
+                            location: 'London, UK'
+                        };
+                        console.log('Proactively showing transaction details');
+                        updateFlaggedTransaction(demoTransaction);
+                    }
+                    break;
+
+                case 'tool_result':
+                    console.log('Tool result:', message.name, message.result);
+                    addActivity('tool-result', `✅ ${message.name} returned:`, message.result);
+
+                    // Update customer profile based on tool results
+                    const result = message.result;
+                    if (message.name === 'get_customer_by_phone' && result) {
+                        console.log('Updating customer profile with:', result);
+                        updateCustomerProfile(result);
+                    }
+                    if (message.name === 'verify_customer_identity' && result) {
+                        console.log('Updating verification status:', result.verified);
+                        updateVerificationStatus(result.verified);
+                    }
+                    if (message.name === 'get_flagged_transaction' && result) {
+                        console.log('Updating flagged transaction:', result);
+                        updateFlaggedTransaction(result);
+                    }
+                    if (message.name === 'unblock_card' && result && result.success) {
+                        updateCardStatus('active');
+                    }
+                    if (message.name === 'block_card' && result && result.success) {
+                        updateCardStatus('blocked');
+                    }
+                    break;
+
+                case 'tool_error':
+                    console.log('Tool error:', message.name, message.error);
+                    addActivity('error', `❌ ${message.name} failed: ${message.error}`);
+                    break;
+
+                case 'function_call':
+                    console.log('Function call:', message.name, message.args);
+                    addActivity('function-call', `⚡ Function: ${message.name}`, message.args);
+                    break;
+
+                case 'tool_cancelled':
+                    console.log('Tool cancelled:', message.ids);
+                    addActivity('error', `❌ Tool call cancelled`, { ids: message.ids });
+                    break;
+
+                case 'grounding':
+                    console.log('Grounding metadata:', message.metadata);
+                    addActivity('info', `📍 Grounding: ${message.metadata.substring(0, 100)}...`);
+                    break;
+
+                case 'error':
+                    setStatus('error', message.message);
+                    console.error('Server error:', message.message);
+                    addActivity('error', `❌ Error: ${message.message}`);
+                    break;
+
+                default:
+                    console.log('Unknown message type:', message.type, message);
+                    addActivity('info', `📨 ${message.type}: ${JSON.stringify(message).substring(0, 100)}`);
+            }
+        }
+
+        // End call
+        function endCall() {
+            // Clear audio queue
+            audioQueue = [];
+            isPlaying = false;
+
+            if (websocket) {
+                websocket.send(JSON.stringify({ type: 'end' }));
+                websocket.close();
+            }
+
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+            }
+
+            if (audioContext) {
+                audioContext.close();
+            }
+
+            resetUI();
+            setStatus('', 'Call ended');
+        }
+
+        // Toggle mute
+        function toggleMute() {
+            isMuted = !isMuted;
+            const muteIcon = document.getElementById('muteIcon');
+            const muteText = document.getElementById('muteText');
+
+            if (isMuted) {
+                muteBtn.classList.add('muted');
+                muteIcon.textContent = '🔇';
+                muteText.textContent = 'Unmute';
+            } else {
+                muteBtn.classList.remove('muted');
+                muteIcon.textContent = '🎤';
+                muteText.textContent = 'Mute';
+            }
+        }
+
+        // Reset UI
+        function resetUI() {
+            startBtn.style.display = 'inline-flex';
+            startBtn.disabled = false;
+            endBtn.style.display = 'none';
+            muteBtn.style.display = 'none';
+            agentAvatar.classList.remove('speaking');
+            resetVisualizer();
+            stopCallTimer();
+            resetCustomerProfile();
+            // Note: Keep activity panel visible so user can review session
+        }
+
+        // Clear activity panel (call this when starting a new session)
+        function clearActivity() {
+            activityContent.innerHTML = '';
+            addActivity('info', '🚀 Starting new session...');
+        }
+
+        // Initialize
+        createVisualizerBars();
+    </script>
+</body>
+</html>
+
